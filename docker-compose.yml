@@ -1,0 +1,23 @@
+# Runs the dashboard and the API side by side. They share one image and one
+# warehouse file; only the command differs.
+services:
+  dashboard:
+    build: .
+    ports:
+      - "8501:8501"
+    environment:
+      - DATASAGE_LLM_PROVIDER=${DATASAGE_LLM_PROVIDER:-gemini}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    restart: unless-stopped
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATASAGE_LLM_PROVIDER=${DATASAGE_LLM_PROVIDER:-gemini}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+    restart: unless-stopped

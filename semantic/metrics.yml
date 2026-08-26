@@ -1,0 +1,148 @@
+# metrics.yml -- the semantic layer.
+#
+# This file is the single source of truth for what every business term MEANS.
+# The LLM is not allowed to invent a definition: it must pick a metric key from
+# this file, and the SQL expression below is what actually gets executed.
+#
+# Why this exists:
+#   "Revenue" is ambiguous. Gross or net of returns? Including cancelled orders?
+#   Before or after discount? If the model answers that question differently on
+#   Tuesday than it did on Monday, the tool is unusable. Pinning the definition
+#   here is what makes the answers reproducible -- and it is the difference
+#   between a semantic layer and a chatbot guessing.
+#
+# grain: the level at which the expression is valid.
+#   - additive     : can be SUM'd across any dimension (revenue, quantity)
+#   - non_additive : must be recomputed from its parts, never averaged (any ratio)
+
+version: 1
+default_table: fact_sales
+
+dimensions:
+  segment:      {column: segment,        description: "Customer size band: Enterprise, SMB, Consumer"}
+  region:       {column: region,         description: "Sales region: North, South, East, West, Unknown"}
+  category:     {column: category,       description: "Product line: Hardware, Software, Services, Accessories"}
+  channel:      {column: channel,        description: "Sales route: Direct, Partner, Online"}
+  quarter:      {column: order_quarter,  description: "Calendar quarter label, e.g. 2026-Q2"}
+  month:        {column: order_month,    description: "Calendar month label, e.g. 2026-04"}
+  account_manager: {column: account_manager, description: "Owning account manager code"}
+
+metrics:
+
+  net_revenue:
+    label: Net Revenue
+    grain: additive
+    sql: "SUM(line_revenue)"
+    format: currency
+    definition: >
+      Sum of line revenue (unit price after discount x quantity) for completed
+      orders only. Returns appear as negative quantity and therefore subtract,
+      which is why this is NET revenue. Cancelled orders are excluded upstream
+      in the fact_sales view.
+    owner: Finance
+    caveats:
+      - "Excludes cancelled orders entirely -- do not reconcile against gross bookings."
+      - "Line items whose price failed data-quality checks are excluded."
+
+  gross_profit:
+    label: Gross Profit
+    grain: additive
+    sql: "SUM(line_gross_profit)"
+    format: currency
+    definition: "(discounted unit price - unit cost) x quantity, summed over completed orders."
+    owner: Finance
+    caveats:
+      - "Uses standard unit cost from the product master, not actual landed cost."
+
+  order_count:
+    label: Orders
+    grain: additive
+    sql: "COUNT(DISTINCT order_id)"
+    format: integer
+    definition: "Distinct completed orders. One order can contain many line items."
+    owner: Sales Ops
+
+  units_sold:
+    label: Units Sold
+    grain: additive
+    sql: "SUM(quantity)"
+    format: integer
+    definition: "Total units, net of returns (returns carry negative quantity)."
+    owner: Sales Ops
+
+  active_customers:
+    label: Active Customers
+    grain: additive
+    sql: "COUNT(DISTINCT customer_id)"
+    format: integer
+    definition: >
+      Customers with at least one completed order in the period. This is a
+      PERIOD-DEPENDENT count: the yearly figure is smaller than the sum of the
+      four quarterly figures, because a customer active in every quarter is
+      counted once per year but four times if you add quarters up.
+    owner: Growth
+    caveats:
+      - "Never sum this metric across periods. Recompute it for the period you need."
+
+  aov:
+    label: Average Order Value
+    grain: non_additive
+    sql: "SUM(line_revenue) / NULLIF(COUNT(DISTINCT order_id), 0)"
+    format: currency
+    definition: "Net revenue divided by distinct orders."
+    owner: Sales Ops
+    caveats:
+      - "Ratio metric. Recompute from numerator and denominator; never average AOVs."
+
+  avg_discount:
+    label: Average Discount Rate
+    grain: non_additive
+    sql: "SUM(list_price * quantity * discount_pct) / NULLIF(SUM(list_price * quantity), 0)"
+    format: percent
+    definition: >
+      Revenue-weighted discount rate. Weighted deliberately: a plain AVG of
+      discount_pct lets a one-unit Accessories order swing the number as hard as
+      a fifty-unit Hardware order.
+    owner: Pricing
+    caveats:
+      - "Weighted by list value, so it will not match a simple average of the discount column."
+
+  gross_margin_pct:
+    label: Gross Margin %
+    grain: non_additive
+    sql: "SUM(line_gross_profit) / NULLIF(SUM(line_revenue), 0)"
+    format: percent
+    definition: "Gross profit as a share of net revenue."
+    owner: Finance
+
+  return_rate:
+    label: Return Rate
+    grain: non_additive
+    sql: "SUM(CASE WHEN is_return THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)"
+    format: percent
+    definition: "Share of order lines flagged as returns (negative quantity in the source)."
+    owner: Operations
+
+# Synonyms map the words people actually type onto metric keys.
+# This is a cheap, exact-match layer that runs BEFORE any model call: it catches
+# the common cases for free and shrinks what the LLM has to get right.
+synonyms:
+  revenue: net_revenue
+  sales: net_revenue
+  turnover: net_revenue
+  top line: net_revenue
+  profit: gross_profit
+  margin: gross_margin_pct
+  gm: gross_margin_pct
+  orders: order_count
+  transactions: order_count
+  volume: order_count
+  units: units_sold
+  customers: active_customers
+  accounts: active_customers
+  buyers: active_customers
+  average order value: aov
+  basket size: aov
+  discount: avg_discount
+  discounting: avg_discount
+  returns: return_rate

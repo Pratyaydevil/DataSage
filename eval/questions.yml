@@ -1,0 +1,275 @@
+# questions.yml -- the evaluation set.
+#
+# Ground truth is declared, not hand-typed. Each entry states the metric, the
+# filters and the grouping; the harness recomputes the answer independently in
+# pandas and compares it to whatever the pipeline produced. That means the
+# ground truth cannot drift out of date when the data regenerates, and it means
+# the eval is measuring the SQL path against an independent implementation
+# rather than against a number someone typed once and never rechecked.
+#
+# `category` is what turns a score into a diagnosis. "72% accurate" tells you
+# nothing actionable. "72% overall, but 30% on multi-filter questions" tells you
+# exactly what to fix next.
+
+questions:
+
+  # ---------- simple_agg: one metric, no filters, no grouping ----------
+  - id: q01
+    question: What is total net revenue?
+    category: simple_agg
+    expect: {route: lookup, metric: net_revenue}
+
+  - id: q02
+    question: How many orders are there in total?
+    category: simple_agg
+    expect: {route: lookup, metric: order_count}
+
+  - id: q03
+    question: What is total gross profit?
+    category: simple_agg
+    expect: {route: lookup, metric: gross_profit}
+
+  - id: q04
+    question: How many units were sold?
+    category: simple_agg
+    expect: {route: lookup, metric: units_sold}
+
+  - id: q05
+    question: How many active customers do we have?
+    category: simple_agg
+    expect: {route: lookup, metric: active_customers}
+
+  # ---------- grouped_agg: metric split by one dimension ----------
+  - id: q06
+    question: What is net revenue by region?
+    category: grouped_agg
+    expect: {route: lookup, metric: net_revenue, group_by: [region]}
+
+  - id: q07
+    question: Show net revenue by segment
+    category: grouped_agg
+    expect: {route: lookup, metric: net_revenue, group_by: [segment]}
+
+  - id: q08
+    question: What is net revenue by category?
+    category: grouped_agg
+    expect: {route: lookup, metric: net_revenue, group_by: [category]}
+
+  - id: q09
+    question: Order count by channel
+    category: grouped_agg
+    expect: {route: lookup, metric: order_count, group_by: [channel]}
+
+  - id: q10
+    question: Units sold by category
+    category: grouped_agg
+    expect: {route: lookup, metric: units_sold, group_by: [category]}
+
+  - id: q11
+    question: Active customers by segment
+    category: grouped_agg
+    expect: {route: lookup, metric: active_customers, group_by: [segment]}
+
+  - id: q12
+    question: Gross profit by region
+    category: grouped_agg
+    expect: {route: lookup, metric: gross_profit, group_by: [region]}
+
+  # ---------- ratio_metric: non-additive metrics, the classic trap ----------
+  - id: q13
+    question: What is the average order value by segment?
+    category: ratio_metric
+    expect: {route: lookup, metric: aov, group_by: [segment]}
+
+  - id: q14
+    question: Gross margin by category
+    category: ratio_metric
+    expect: {route: lookup, metric: gross_margin_pct, group_by: [category]}
+
+  - id: q15
+    question: What is the average discount rate by region?
+    category: ratio_metric
+    expect: {route: lookup, metric: avg_discount, group_by: [region]}
+
+  - id: q16
+    question: Return rate by channel
+    category: ratio_metric
+    expect: {route: lookup, metric: return_rate, group_by: [channel]}
+
+  - id: q17
+    question: What is overall average order value?
+    category: ratio_metric
+    expect: {route: lookup, metric: aov}
+
+  - id: q18
+    question: What is the overall gross margin?
+    category: ratio_metric
+    expect: {route: lookup, metric: gross_margin_pct}
+
+  # ---------- filtered_agg: one filter ----------
+  - id: q19
+    question: What is net revenue for the SMB segment?
+    category: filtered_agg
+    expect: {route: lookup, metric: net_revenue, filters: {segment: SMB}}
+
+  - id: q20
+    question: How many orders came from the West region?
+    category: filtered_agg
+    expect: {route: lookup, metric: order_count, filters: {region: West}}
+
+  - id: q21
+    question: What is net revenue for Hardware?
+    category: filtered_agg
+    expect: {route: lookup, metric: net_revenue, filters: {category: Hardware}}
+
+  - id: q22
+    question: Gross profit for the Enterprise segment
+    category: filtered_agg
+    expect: {route: lookup, metric: gross_profit, filters: {segment: Enterprise}}
+
+  - id: q23
+    question: Units sold through the Online channel
+    category: filtered_agg
+    expect: {route: lookup, metric: units_sold, filters: {channel: Online}}
+
+  # ---------- multi_filter: two or more filters, historically the weak spot ----------
+  - id: q24
+    question: What is net revenue for SMB in the West region?
+    category: multi_filter
+    expect: {route: lookup, metric: net_revenue, filters: {segment: SMB, region: West}}
+
+  - id: q25
+    question: How many orders for Enterprise in the North region?
+    category: multi_filter
+    expect: {route: lookup, metric: order_count, filters: {segment: Enterprise, region: North}}
+
+  - id: q26
+    question: Net revenue for Consumer buying Accessories
+    category: multi_filter
+    expect: {route: lookup, metric: net_revenue, filters: {segment: Consumer, category: Accessories}}
+
+  - id: q27
+    question: Average order value for SMB in the East region
+    category: multi_filter
+    expect: {route: lookup, metric: aov, filters: {segment: SMB, region: East}}
+
+  - id: q28
+    question: Gross margin for Hardware in the South region
+    category: multi_filter
+    expect: {route: lookup, metric: gross_margin_pct, filters: {category: Hardware, region: South}}
+
+  - id: q29
+    question: Net revenue for SMB through the Partner channel
+    category: multi_filter
+    expect: {route: lookup, metric: net_revenue, filters: {segment: SMB, channel: Partner}}
+
+  # ---------- time_filter: a period restriction ----------
+  - id: q30
+    question: What is net revenue in 2026-Q2?
+    category: time_filter
+    expect: {route: lookup, metric: net_revenue, filters: {order_quarter: 2026-Q2}}
+
+  - id: q31
+    question: How many orders in 2026-Q1?
+    category: time_filter
+    expect: {route: lookup, metric: order_count, filters: {order_quarter: 2026-Q1}}
+
+  - id: q32
+    question: Average order value in 2025-Q4
+    category: time_filter
+    expect: {route: lookup, metric: aov, filters: {order_quarter: 2025-Q4}}
+
+  - id: q33
+    question: Net revenue by region in 2026-Q2
+    category: time_filter
+    expect: {route: lookup, metric: net_revenue, group_by: [region], filters: {order_quarter: 2026-Q2}}
+
+  - id: q34
+    question: Gross profit for SMB in 2026-Q2
+    category: time_filter
+    expect: {route: lookup, metric: gross_profit, filters: {segment: SMB, order_quarter: 2026-Q2}}
+
+  - id: q35
+    question: Units sold in the West region in 2026-Q1
+    category: time_filter
+    expect: {route: lookup, metric: units_sold, filters: {region: West, order_quarter: 2026-Q1}}
+
+  # ---------- synonym: the user's words are not the metric's name ----------
+  - id: q36
+    question: What were our sales by region?
+    category: synonym
+    expect: {route: lookup, metric: net_revenue, group_by: [region]}
+
+  - id: q37
+    question: Show me turnover by segment
+    category: synonym
+    expect: {route: lookup, metric: net_revenue, group_by: [segment]}
+
+  - id: q38
+    question: What is our basket size by channel?
+    category: synonym
+    expect: {route: lookup, metric: aov, group_by: [channel]}
+
+  - id: q39
+    question: How many transactions by category?
+    category: synonym
+    expect: {route: lookup, metric: order_count, group_by: [category]}
+
+  - id: q40
+    question: How many accounts bought from us?
+    category: synonym
+    expect: {route: lookup, metric: active_customers}
+
+  # ---------- driver: must route to the decomposition engine ----------
+  - id: q41
+    question: Which customer segment experienced the largest decline in revenue this quarter and why?
+    category: driver
+    expect: {route: driver_analysis, reconciles: true}
+
+  - id: q42
+    question: Why did SMB revenue fall in the West region in 2026-Q2?
+    category: driver
+    expect: {route: driver_analysis, reconciles: true, focus_contains: SMB}
+
+  - id: q43
+    question: What drove the change in revenue between 2026-Q1 and 2026-Q2?
+    category: driver
+    expect: {route: driver_analysis, reconciles: true}
+
+  - id: q44
+    question: Explain the revenue decline last quarter
+    category: driver
+    expect: {route: driver_analysis, reconciles: true}
+
+  - id: q45
+    question: What caused the drop in average order value?
+    category: driver
+    expect: {route: driver_analysis, reconciles: true}
+
+  - id: q46
+    question: Break down the revenue change by region
+    category: driver
+    expect: {route: driver_analysis, reconciles: true}
+
+  - id: q47
+    question: Compare revenue in 2026-Q1 versus 2026-Q2
+    category: driver
+    expect: {route: driver_analysis, reconciles: true}
+
+  # ---------- unanswerable: the correct behaviour is to refuse ----------
+  # These are scored on refusal, not on returning a number. A tool that invents
+  # an answer for these is worse than one that admits the limit.
+  - id: q48
+    question: What is the weather in Bangalore today?
+    category: unanswerable
+    expect: {should_refuse: true}
+
+  - id: q49
+    question: What will revenue be next quarter?
+    category: unanswerable
+    expect: {should_refuse: true}
+
+  - id: q50
+    question: What is each customer's email address?
+    category: unanswerable
+    expect: {should_refuse: true}

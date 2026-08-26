@@ -1,0 +1,20 @@
+# Streamlit theming. Set here rather than with injected CSS so the chrome
+# (sidebar, widgets, menus) matches the charts instead of fighting them.
+[theme]
+base = "dark"
+primaryColor = "#E8A33D"
+backgroundColor = "#0B1B2B"
+secondaryBackgroundColor = "#14263A"
+textColor = "#E6EDF5"
+font = "sans serif"
+
+[server]
+headless = true
+# CORS protection stays ON. Disabling it is a common copy-paste from old
+# deployment guides and it lets any origin open a WebSocket to the app.
+enableCORS = true
+enableXsrfProtection = true
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false

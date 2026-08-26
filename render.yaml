@@ -1,0 +1,13 @@
+# Render.com blueprint. Push this repo to GitHub, then point Render at it and
+# it provisions from this file with no dashboard clicking.
+services:
+  - type: web
+    name: datasage
+    runtime: docker
+    plan: free
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: DATASAGE_LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false          # set this in the Render dashboard, never in git

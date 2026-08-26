@@ -1,0 +1,25 @@
+# Core analytics
+pandas>=2.1.0
+numpy>=1.26.0
+duckdb>=1.0.0
+scipy>=1.11.0
+scikit-learn>=1.3.0
+PyYAML>=6.0
+openpyxl>=3.1.0          # reads the .xlsx product master
+
+# Interface
+streamlit>=1.36.0
+plotly>=5.20.0
+
+# API
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+pydantic>=2.6.0
+
+# Tests
+pytest>=8.0.0
+
+# OPTIONAL -- dense retrieval backend. Left commented because it pulls ~500MB of
+# torch, which will not fit a free-tier container. Uncomment only if the eval
+# shows TF-IDF missing paraphrased questions. See datasage/rag.py.
+# sentence-transformers>=2.7.0
